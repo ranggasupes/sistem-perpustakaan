@@ -17,7 +17,11 @@
         $status = $row['status'] ?? 'menunggu';
         $jatuhTempo = $row['tanggal_jatuh_tempo'] ?? null;
 
-        if ($status === 'dipinjam' && !empty($jatuhTempo) && $jatuhTempo < date('Y-m-d')) {
+        if (
+            $status === 'dipinjam' &&
+            !empty($jatuhTempo) &&
+            $jatuhTempo < date('Y-m-d')
+        ) {
             return ['Terlambat', 'late'];
         }
 
@@ -138,6 +142,16 @@
         color: #fff;
     }
 
+    .report-swal-popup {
+        border-radius: 8px !important;
+        font-family: inherit !important;
+    }
+
+    .report-swal-title {
+        font-family: Georgia, serif !important;
+        color: #293f43 !important;
+    }
+
     @media print {
         .admin-sidebar,
         .admin-topbar,
@@ -171,7 +185,8 @@
         <div class="text-secondary small mb-1">Laporan · Peminjaman</div>
         <h3 class="fw-bold mb-1">Laporan Peminjaman</h3>
         <p class="text-secondary mb-0 small">
-            Periode <?= date('d M Y', strtotime($dari)) ?> — <?= date('d M Y', strtotime($sampai)) ?>
+            Periode <?= date('d M Y', strtotime($dari)) ?>
+            — <?= date('d M Y', strtotime($sampai)) ?>
         </p>
     </div>
 
@@ -198,7 +213,9 @@
               id="formFilter">
 
             <div class="col-md-3">
-                <label class="form-label small text-secondary mb-1">Dari Tanggal</label>
+                <label class="form-label small text-secondary mb-1">
+                    Dari Tanggal
+                </label>
                 <input type="date"
                        name="dari"
                        id="tanggalDari"
@@ -208,7 +225,9 @@
             </div>
 
             <div class="col-md-3">
-                <label class="form-label small text-secondary mb-1">Sampai Tanggal</label>
+                <label class="form-label small text-secondary mb-1">
+                    Sampai Tanggal
+                </label>
                 <input type="date"
                        name="sampai"
                        id="tanggalSampai"
@@ -235,28 +254,36 @@
     <div class="col-6 col-xl-3">
         <div class="report-stat">
             <div class="label">Total Transaksi</div>
-            <div class="value"><?= number_format((int) ($ringkasan['total'] ?? 0)) ?></div>
+            <div class="value">
+                <?= number_format((int) ($ringkasan['total'] ?? 0)) ?>
+            </div>
         </div>
     </div>
 
     <div class="col-6 col-xl-3">
         <div class="report-stat">
             <div class="label">Masih Dipinjam</div>
-            <div class="value"><?= number_format((int) ($ringkasan['dipinjam'] ?? 0)) ?></div>
+            <div class="value">
+                <?= number_format((int) ($ringkasan['dipinjam'] ?? 0)) ?>
+            </div>
         </div>
     </div>
 
     <div class="col-6 col-xl-3">
         <div class="report-stat">
             <div class="label">Terlambat</div>
-            <div class="value red"><?= number_format((int) ($ringkasan['terlambat'] ?? 0)) ?></div>
+            <div class="value red">
+                <?= number_format((int) ($ringkasan['terlambat'] ?? 0)) ?>
+            </div>
         </div>
     </div>
 
     <div class="col-6 col-xl-3">
         <div class="report-stat">
             <div class="label">Total Denda</div>
-            <div class="value brown"><?= $formatUang($ringkasan['denda'] ?? 0) ?></div>
+            <div class="value brown">
+                <?= $formatUang($ringkasan['denda'] ?? 0) ?>
+            </div>
         </div>
     </div>
 </div>
@@ -314,7 +341,7 @@
                                 </td>
 
                                 <td>
-                                    <span class="status-pill <?= $kelasStatus ?>">
+                                    <span class="status-pill <?= esc($kelasStatus) ?>">
                                         <?= esc($labelStatus) ?>
                                     </span>
                                 </td>
@@ -358,18 +385,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 confirmButtonColor: '#293f43'
             });
         } else {
-            alert(pesan);
+            window.alert(pesan);
         }
     }
 
     function periodeValid() {
         if (!tanggalDari.value || !tanggalSampai.value) {
-            tampilkanPeringatan('Silakan lengkapi tanggal awal dan tanggal akhir.');
+            tampilkanPeringatan(
+                'Silakan lengkapi tanggal awal dan tanggal akhir.'
+            );
             return false;
         }
 
         if (tanggalDari.value > tanggalSampai.value) {
-            tampilkanPeringatan('Tanggal awal tidak boleh melebihi tanggal akhir.');
+            tampilkanPeringatan(
+                'Tanggal awal tidak boleh melebihi tanggal akhir.'
+            );
             tanggalDari.focus();
             return false;
         }
@@ -392,10 +423,6 @@ document.addEventListener('DOMContentLoaded', function () {
             + '?dari=' + encodeURIComponent(tanggalDari.value)
             + '&sampai=' + encodeURIComponent(tanggalSampai.value);
 
-        const lanjutExport = function () {
-            window.location.href = url;
-        };
-
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 icon: 'question',
@@ -409,13 +436,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 reverseButtons: true
             }).then(function (result) {
                 if (result.isConfirmed) {
-                    lanjutExport();
+                    window.location.href = url;
                 }
             });
         } else {
-            if (confirm('Ekspor laporan peminjaman dalam format CSV?')) {
-                lanjutExport();
-            }
+            window.location.href = url;
         }
     });
 

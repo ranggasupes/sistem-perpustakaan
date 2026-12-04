@@ -4,6 +4,8 @@
 <?= $this->section('content') ?>
 
 <?php
+    $riwayat = $peminjaman ?? [];
+
     $statusInfo = [
         'menunggu' => ['label' => 'Menunggu Persetujuan', 'class' => 'waiting'],
         'disetujui' => ['label' => 'Disetujui', 'class' => 'approved'],
@@ -11,15 +13,34 @@
         'dipinjam' => ['label' => 'Sedang Dipinjam', 'class' => 'borrowed'],
         'dikembalikan' => ['label' => 'Dikembalikan', 'class' => 'returned'],
     ];
+
+    $formatTanggal = static function ($tanggal) {
+        return !empty($tanggal)
+            ? date('d M Y', strtotime($tanggal))
+            : '-';
+    };
+
+    $formatUang = static function ($nilai) {
+        return 'Rp ' . number_format((float) $nilai, 0, ',', '.');
+    };
 ?>
 
 <style>
     .history-page {
-        color: #293F43;
+        --ink: #263b40;
+        --navy: #293f43;
+        --green: #526d65;
+        --brown: #a87854;
+        --cream: #f4f0e7;
+        --paper: #fffefa;
+        --muted: #85877f;
+        --line: #e9e4d9;
+
+        color: var(--ink);
     }
 
     .history-eyebrow {
-        color: #A87854;
+        color: var(--brown);
         font-size: 10px;
         font-weight: 700;
         letter-spacing: 1.8px;
@@ -27,63 +48,66 @@
 
     .history-title {
         font-family: Georgia, serif;
-        color: #293F43;
+        color: var(--navy);
         font-size: 32px;
         font-weight: 600;
         letter-spacing: -.7px;
     }
 
     .history-subtitle {
-        color: #85877F;
+        color: var(--muted);
         font-size: 13px;
         line-height: 1.7;
     }
 
-    .history-summary {
-        background: #FFFEFA;
-        border: 1px solid #EAE5DA;
-        border-radius: 5px;
-        padding: 20px 23px;
+    .history-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: var(--paper);
+        border: 1px solid var(--line);
         margin: 27px 0;
     }
 
-    .history-summary-label {
-        color: #85877F;
+    .history-stat {
+        padding: 20px 22px;
+        border-right: 1px solid var(--line);
+    }
+
+    .history-stat:last-child {
+        border-right: 0;
+    }
+
+    .history-stat-label {
+        color: var(--muted);
         font-size: 11px;
-        margin-bottom: 7px;
+        margin-bottom: 8px;
     }
 
-    .history-summary-number {
+    .history-stat-number {
         font-family: Georgia, serif;
-        color: #293F43;
+        color: var(--navy);
         font-size: 30px;
+        line-height: 1;
     }
 
-    .history-summary-icon {
-        width: 43px;
-        height: 43px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #EDF0E9;
-        color: #526D65;
-        font-size: 19px;
+    .history-stat.late .history-stat-number {
+        color: #a65348;
     }
 
     .history-section-title {
         font-family: Georgia, serif;
         font-size: 20px;
-        color: #293F43;
+        color: var(--navy);
     }
 
     .history-section-caption {
-        color: #85877F;
+        color: var(--muted);
         font-size: 12px;
     }
 
     .history-card {
-        background: #FFFEFA;
-        border: 1px solid #EAE5DA;
+        background: var(--paper);
+        border: 1px solid var(--line);
         border-radius: 5px;
         padding: 21px;
         margin-bottom: 13px;
@@ -92,8 +116,8 @@
     .history-book-icon {
         width: 49px;
         height: 62px;
-        background: #EDF0E9;
-        color: #526D65;
+        background: #edf0e9;
+        color: var(--green);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -102,14 +126,14 @@
     }
 
     .history-book-title {
-        color: #293F43;
+        color: var(--navy);
         font-size: 14px;
         font-weight: 700;
         line-height: 1.5;
     }
 
     .history-author {
-        color: #85877F;
+        color: var(--muted);
         font-size: 11px;
         margin-top: 5px;
     }
@@ -126,32 +150,37 @@
     }
 
     .history-status.waiting {
-        background: #F5EBDD;
-        color: #956B3E;
+        background: #f5ebdd;
+        color: #956b3e;
     }
 
     .history-status.approved {
-        background: #E8EEE9;
-        color: #526D65;
+        background: #e8eee9;
+        color: #526d65;
     }
 
     .history-status.rejected {
-        background: #F3E5E0;
-        color: #A35D4B;
+        background: #f3e5e0;
+        color: #a35d4b;
     }
 
     .history-status.borrowed {
-        background: #E7EDE9;
-        color: #3F6659;
+        background: #e7ede9;
+        color: #3f6659;
     }
 
     .history-status.returned {
-        background: #ECEBE5;
-        color: #73766D;
+        background: #ecebe5;
+        color: #73766d;
+    }
+
+    .history-status.late {
+        background: #f5e7e3;
+        color: #a65348;
     }
 
     .history-divider {
-        border-top: 1px solid #EEEAE1;
+        border-top: 1px solid #eeeae1;
         margin: 18px 0;
     }
 
@@ -162,52 +191,53 @@
     }
 
     .history-meta-label {
-        color: #99998F;
+        color: #99998f;
         font-size: 10px;
         margin-bottom: 7px;
     }
 
     .history-meta-value {
-        color: #394D49;
+        color: #394d49;
         font-size: 12px;
         font-weight: 600;
     }
 
     .history-fine {
-        color: #85877F;
+        color: var(--muted);
         font-size: 11px;
     }
 
     .history-fine strong {
-        color: #A87854;
+        color: var(--brown);
         font-size: 12px;
     }
 
     .history-cancel {
-        border: 1px solid #E5CFC6;
-        color: #A35D4B;
+        border: 1px solid #e5cfc6;
+        color: #a35d4b;
         background: transparent;
         padding: 8px 12px;
         font-size: 11px;
         border-radius: 3px;
+        transition: .2s;
     }
 
     .history-cancel:hover {
-        background: #F3E5E0;
+        background: #f3e5e0;
     }
 
     .history-empty {
         text-align: center;
         padding: 65px 20px;
-        background: #FFFEFA;
-        border: 1px solid #EAE5DA;
+        background: var(--paper);
+        border: 1px solid var(--line);
     }
 
     .history-empty-icon {
         width: 65px;
         height: 65px;
-        background: #EDF0E9;
-        color: #526D65;
+        background: #edf0e9;
+        color: var(--green);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -217,12 +247,12 @@
 
     .history-empty h5 {
         font-family: Georgia, serif;
-        color: #293F43;
+        color: var(--navy);
         font-size: 20px;
     }
 
     .history-empty p {
-        color: #85877F;
+        color: var(--muted);
         font-size: 12px;
         max-width: 370px;
         margin: 8px auto 18px;
@@ -231,33 +261,46 @@
 
     .history-link {
         display: inline-block;
-        background: #293F43;
-        color: #FFFEFA;
+        background: var(--navy);
+        color: var(--paper);
         padding: 11px 17px;
         text-decoration: none;
         font-size: 11px;
         font-weight: 600;
         border-radius: 3px;
+        transition: .2s;
     }
 
     .history-link:hover {
-        background: #526D65;
+        background: var(--green);
         color: white;
     }
 
     .history-note {
-        background: #EDF0E9;
-        border-left: 3px solid #526D65;
+        background: #edf0e9;
+        border-left: 3px solid var(--green);
         padding: 15px 17px;
         margin-top: 23px;
-        color: #526D65;
+        color: var(--green);
         font-size: 11px;
         line-height: 1.8;
     }
 
-    @media(max-width: 700px) {
+    @media(max-width: 767px) {
         .history-title {
             font-size: 27px;
+        }
+
+        .history-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .history-stat:nth-child(2) {
+            border-right: 0;
+        }
+
+        .history-stat:nth-child(-n+2) {
+            border-bottom: 1px solid var(--line);
         }
 
         .history-meta {
@@ -283,8 +326,11 @@
 
 <div class="history-page">
 
+    <!-- HEADER -->
     <div class="mb-4">
-        <div class="history-eyebrow mb-2">AKTIVITAS ANGGOTA</div>
+        <div class="history-eyebrow mb-2">
+            AKTIVITAS ANGGOTA
+        </div>
 
         <h2 class="history-title mb-2">
             Riwayat Peminjaman
@@ -295,29 +341,54 @@
         </p>
     </div>
 
-    <div class="history-summary">
-        <div class="d-flex align-items-center justify-content-between">
-            <div>
-                <div class="history-summary-label">
-                    Total Transaksi Peminjaman
-                </div>
+    <!-- STATISTIK -->
+    <div class="history-stats">
 
-                <div class="history-summary-number">
-                    <?= count($peminjaman) ?>
-                </div>
-
-                <div class="history-summary-label mb-0">
-                    Seluruh aktivitas peminjaman akun kamu
-                </div>
+        <div class="history-stat">
+            <div class="history-stat-label">
+                Sedang Dipinjam
             </div>
 
-            <div class="history-summary-icon">
-                <i class="bi bi-journal-bookmark"></i>
+            <div class="history-stat-number">
+                <?= number_format((int) ($sedangDipinjam ?? 0)) ?>
             </div>
         </div>
+
+        <div class="history-stat">
+            <div class="history-stat-label">
+                Menunggu Persetujuan
+            </div>
+
+            <div class="history-stat-number">
+                <?= number_format((int) ($menunggu ?? 0)) ?>
+            </div>
+        </div>
+
+        <div class="history-stat">
+            <div class="history-stat-label">
+                Sudah Dikembalikan
+            </div>
+
+            <div class="history-stat-number">
+                <?= number_format((int) ($dikembalikan ?? 0)) ?>
+            </div>
+        </div>
+
+        <div class="history-stat late">
+            <div class="history-stat-label">
+                Terlambat
+            </div>
+
+            <div class="history-stat-number">
+                <?= number_format((int) ($terlambat ?? 0)) ?>
+            </div>
+        </div>
+
     </div>
 
+    <!-- DAFTAR RIWAYAT -->
     <div class="d-flex align-items-center justify-content-between mb-3">
+
         <div>
             <h5 class="history-section-title mb-1">
                 Daftar Transaksi
@@ -329,35 +400,49 @@
         </div>
 
         <span class="history-section-caption">
-            <?= count($peminjaman) ?> transaksi
+            <?= count($riwayat) ?> transaksi
         </span>
+
     </div>
 
-    <?php if (!empty($peminjaman)): ?>
+    <?php if (!empty($riwayat)): ?>
 
-        <?php foreach ($peminjaman as $item): ?>
+        <?php foreach ($riwayat as $item): ?>
 
             <?php
-                $status = $item['status'];
+                $status = $item['status'] ?? 'menunggu';
 
                 $info = $statusInfo[$status] ?? [
                     'label' => ucfirst($status),
                     'class' => 'returned'
                 ];
+
+                if (
+                    $status === 'dipinjam' &&
+                    !empty($item['tanggal_jatuh_tempo']) &&
+                    $item['tanggal_jatuh_tempo'] < date('Y-m-d')
+                ) {
+                    $info = [
+                        'label' => 'Terlambat',
+                        'class' => 'late'
+                    ];
+                }
             ?>
 
             <div class="history-card">
 
+                <!-- INFORMASI BUKU -->
                 <div class="history-card-top d-flex justify-content-between align-items-start gap-3">
 
                     <div class="d-flex align-items-center gap-3">
+
                         <div class="history-book-icon">
                             <i class="bi bi-book"></i>
                         </div>
 
                         <div>
                             <div class="history-book-title">
-                                <?= esc($item['judul']) ?>
+                                <?= esc($item['judul'] ?? 'Buku tidak diketahui') ?>
                             </div>
 
                             <div class="history-author">
@@ -365,6 +450,7 @@
                                 <?= esc($item['penulis'] ?? 'Penulis tidak diketahui') ?>
                             </div>
                         </div>
+
                     </div>
 
                     <span class="history-status <?= esc($info['class']) ?>">
@@ -375,6 +461,7 @@
 
                 <div class="history-divider"></div>
 
+                <!-- DETAIL TRANSAKSI -->
                 <div class="history-meta">
 
                     <div>
@@ -383,9 +470,7 @@
                         </div>
 
                         <div class="history-meta-value">
-                            <?= !empty($item['tanggal_pinjam'])
-                                ? date('d M Y', strtotime($item['tanggal_pinjam']))
-                                : '-' ?>
+                            <?= $formatTanggal($item['tanggal_pinjam'] ?? null) ?>
                         </div>
                     </div>
 
@@ -395,9 +480,7 @@
                         </div>
 
                         <div class="history-meta-value">
-                            <?= !empty($item['tanggal_jatuh_tempo'])
-                                ? date('d M Y', strtotime($item['tanggal_jatuh_tempo']))
-                                : '-' ?>
+                            <?= $formatTanggal($item['tanggal_jatuh_tempo'] ?? null) ?>
                         </div>
                     </div>
 
@@ -407,9 +490,9 @@
                         </div>
 
                         <div class="history-meta-value">
-                            <?= !empty($item['tanggal_kembali'])
-                                ? date('d M Y', strtotime($item['tanggal_kembali']))
-                                : 'Belum kembali' ?>
+                            <?= $formatTanggal($item['tanggal_kembali'] ?? null) === '-'
+                                ? 'Belum kembali'
+                                : $formatTanggal($item['tanggal_kembali']) ?>
                         </div>
                     </div>
 
@@ -419,33 +502,39 @@
                         </div>
 
                         <div class="history-meta-value">
-                            Rp <?= number_format((float) $item['denda'], 0, ',', '.') ?>
+                            <?= $formatUang($item['denda'] ?? 0) ?>
                         </div>
                     </div>
 
                 </div>
 
+                <!-- AKSI PEMBATALAN -->
                 <?php if ($status === 'menunggu'): ?>
+
                     <div class="history-divider"></div>
 
                     <div class="history-card-bottom d-flex justify-content-between align-items-center">
+
                         <div class="history-fine">
                             <i class="bi bi-info-circle me-1"></i>
                             Pengajuan sedang menunggu pemeriksaan admin.
                         </div>
 
                         <form
-                            action="<?= base_url('anggota/peminjaman/batalkan/' . $item['id']) ?>"
+                            action="<?= site_url('anggota/peminjaman/batalkan/' . $item['id']) ?>"
                             method="post"
                             class="form-batalkan"
                         >
                             <?= csrf_field() ?>
 
                             <button type="submit" class="history-cancel">
+                                <i class="bi bi-x-circle me-1"></i>
                                 Batalkan Pengajuan
                             </button>
                         </form>
+
                     </div>
+
                 <?php endif; ?>
 
             </div>
@@ -454,7 +543,9 @@
 
     <?php else: ?>
 
+        <!-- KONDISI KOSONG -->
         <div class="history-empty">
+
             <div class="history-empty-icon">
                 <i class="bi bi-journal-bookmark"></i>
             </div>
@@ -466,14 +557,16 @@
                 Riwayat pengajuan dan peminjaman akan ditampilkan di halaman ini.
             </p>
 
-            <a href="<?= base_url('anggota/katalog') ?>" class="history-link">
+            <a href="<?= site_url('anggota/katalog') ?>" class="history-link">
                 <i class="bi bi-search me-1"></i>
                 Lihat Katalog Buku
             </a>
+
         </div>
 
     <?php endif; ?>
 
+    <!-- CATATAN -->
     <div class="history-note">
         <i class="bi bi-info-circle me-1"></i>
         Pastikan buku dikembalikan sesuai tanggal jatuh tempo.
@@ -485,13 +578,15 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    // Konfirmasi pembatalan peminjaman
     document.querySelectorAll('.form-batalkan').forEach(function (form) {
+
         form.addEventListener('submit', function (event) {
             event.preventDefault();
 
             Swal.fire({
                 title: 'Batalkan pengajuan?',
-                text: 'Pengajuan peminjaman ini akan dibatalkan.',
+                text: 'Pengajuan peminjaman buku ini akan dibatalkan.',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, batalkan',
@@ -500,13 +595,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 cancelButtonColor: '#526D65',
                 reverseButtons: true
             }).then(function (result) {
+
                 if (result.isConfirmed) {
                     form.submit();
                 }
+
             });
         });
+
     });
 
+    // Notifikasi berhasil
     <?php if (session()->getFlashdata('success')): ?>
         Swal.fire({
             icon: 'success',
@@ -516,6 +615,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     <?php endif; ?>
 
+    // Notifikasi gagal
     <?php if (session()->getFlashdata('error')): ?>
         Swal.fire({
             icon: 'error',

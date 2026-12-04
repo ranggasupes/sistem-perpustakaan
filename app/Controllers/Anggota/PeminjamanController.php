@@ -4,17 +4,22 @@ namespace App\Controllers\Anggota;
 
 use App\Controllers\BaseController;
 use App\Models\BukuModel;
+use App\Models\LogAktivitasModel;
 use App\Models\PeminjamanModel;
 
 class PeminjamanController extends BaseController
 {
     protected $peminjamanModel;
     protected $bukuModel;
+    protected $logModel;
+
+    private const LAMA_PINJAM = 7;
 
     public function __construct()
     {
         $this->peminjamanModel = new PeminjamanModel();
         $this->bukuModel = new BukuModel();
+        $this->logModel = new LogAktivitasModel();
     }
 
     /**
@@ -28,6 +33,27 @@ class PeminjamanController extends BaseController
             'title' => 'Peminjaman Saya',
             'peminjaman' => $this->peminjamanModel
                 ->getPeminjamanAnggota($userId),
+
+            'sedangDipinjam' => $this->peminjamanModel
+                ->where('user_id', $userId)
+                ->where('status', 'dipinjam')
+                ->countAllResults(),
+
+            'menunggu' => $this->peminjamanModel
+                ->where('user_id', $userId)
+                ->where('status', 'menunggu')
+                ->countAllResults(),
+
+            'dikembalikan' => $this->peminjamanModel
+                ->where('user_id', $userId)
+                ->where('status', 'dikembalikan')
+                ->countAllResults(),
+
+            'terlambat' => $this->peminjamanModel
+                ->where('user_id', $userId)
+                ->where('status', 'dipinjam')
+                ->where('tanggal_jatuh_tempo <', date('Y-m-d'))
+                ->countAllResults(),
         ];
 
         return view('anggota/peminjaman/index', $data);
@@ -47,11 +73,9 @@ class PeminjamanController extends BaseController
         }
 
         $db = \Config\Database::connect();
-
         $db->transBegin();
 
         try {
-            // Periksa buku dan ketersediaan stok.
             $buku = $this->bukuModel
                 ->where('id', (int) $bukuId)
                 ->first();
@@ -70,8 +94,6 @@ class PeminjamanController extends BaseController
                     ->with('error', 'Maaf, stok buku sedang habis.');
             }
 
-            // Cegah anggota mengajukan buku yang sama
-            // selama peminjaman sebelumnya masih aktif.
             $peminjamanAktif = $this->peminjamanModel
                 ->where('user_id', $userId)
                 ->where('buku_id', (int) $bukuId)
@@ -92,11 +114,10 @@ class PeminjamanController extends BaseController
                     );
             }
 
-            // Simpan pengajuan.
             $tanggalPinjam = date('Y-m-d');
             $tanggalJatuhTempo = date(
                 'Y-m-d',
-                strtotime('+7 days')
+                strtotime('+' . self::LAMA_PINJAM . ' days')
             );
 
             $this->peminjamanModel->insert([
@@ -107,6 +128,7 @@ class PeminjamanController extends BaseController
                 'tanggal_kembali' => null,
                 'status' => 'menunggu',
                 'denda' => 0,
+                'created_at' => date('Y-m-d H:i:s'),
             ]);
 
             if ($db->transStatus() === false) {
@@ -116,6 +138,10 @@ class PeminjamanController extends BaseController
             }
 
             $db->transCommit();
+
+            $this->catatAktivitas(
+                'Mengajukan peminjaman buku: ' . $buku['judul']
+            );
 
             return redirect()->to('/anggota/peminjaman')
                 ->with(
@@ -164,9 +190,35 @@ class PeminjamanController extends BaseController
                 );
         }
 
+        $buku = $this->bukuModel->find($peminjaman['buku_id']);
+
         $this->peminjamanModel->delete($id);
+
+        $this->catatAktivitas(
+            'Membatalkan pengajuan peminjaman: ' .
+            ($buku['judul'] ?? 'Buku')
+        );
 
         return redirect()->to('/anggota/peminjaman')
             ->with('success', 'Pengajuan peminjaman berhasil dibatalkan.');
+    }
+
+    /**
+     * Mencatat aktivitas anggota.
+     */
+    private function catatAktivitas($aktivitas)
+    {
+        try {
+            $this->logModel->insert([
+                'user_id' => session()->get('user_id'),
+                'aktivitas' => $aktivitas,
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable $e) {
+            log_message(
+                'error',
+                'Gagal mencatat aktivitas: ' . $e->getMessage()
+            );
+        }
     }
 }

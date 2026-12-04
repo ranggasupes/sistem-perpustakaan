@@ -74,15 +74,11 @@
     }
 
     .status-pill.active {
-        background: #e6eff0;
-        color: #426b77;
+        background: #e8efe6;
+        color: #526d65;
     }
 
-    .status-pill.late {
-        background: #f5e7e3;
-        color: #a65348;
-    }
-
+    .status-pill.late,
     .status-pill.rejected {
         background: #f5e7e3;
         color: #a65348;
@@ -161,7 +157,6 @@
         border-color: #3b595c;
     }
 
-    /* SweetAlert */
     .loan-swal-popup {
         border-radius: 8px !important;
         padding: 28px !important;
@@ -236,7 +231,6 @@
 <?php endif; ?>
 
 <div class="row g-3 mb-4">
-
     <div class="col-6 col-xl-3">
         <div class="loan-stat-card">
             <div class="label">Menunggu Persetujuan</div>
@@ -264,13 +258,10 @@
             <div class="value"><?= number_format((int) ($stats['dikembalikan'] ?? 0)) ?></div>
         </div>
     </div>
-
 </div>
 
-<!-- FILTER -->
 <div class="card mb-4 no-print">
     <div class="card-body">
-
         <form action="<?= site_url($modePengembalian ? 'admin/pengembalian' : 'admin/peminjaman') ?>"
               method="get"
               class="row g-2 align-items-end">
@@ -311,7 +302,7 @@
             </div>
 
             <div class="col-md-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm px-3">
+                <button type="submit" class="btn btn-report btn-sm px-3">
                     <i class="bi bi-search me-1"></i> Cari
                 </button>
 
@@ -320,21 +311,15 @@
                     Reset
                 </a>
             </div>
-
         </form>
-
     </div>
 </div>
 
-<!-- TABLE -->
 <div class="card">
     <div class="card-body">
-
         <?php if (!empty($daftar)): ?>
-
             <div class="table-responsive">
                 <table class="table loan-table align-middle mb-0">
-
                     <thead>
                         <tr>
                             <th>Anggota</th>
@@ -348,16 +333,13 @@
                     </thead>
 
                     <tbody>
-
                         <?php foreach ($daftar as $row): ?>
-
                             <?php
                                 [$labelStatus, $kelasStatus] = $statusInfo($row);
                                 $rowStatus = $row['status'] ?? '';
                             ?>
 
                             <tr>
-
                                 <td>
                                     <div class="fw-semibold" style="font-size:12px">
                                         <?= esc($row['nama'] ?? 'Anggota') ?>
@@ -399,18 +381,14 @@
                                 </td>
 
                                 <td class="text-end">
-
                                     <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
-
                                         <?php if ($rowStatus === 'menunggu'): ?>
 
-                                            <!-- SETUJUI -->
                                             <form action="<?= site_url('admin/peminjaman/setujui/' . $row['id']) ?>"
                                                   method="post"
                                                   class="loan-confirm-form"
                                                   data-action="approve"
                                                   data-book="<?= esc($row['judul'] ?? 'buku ini', 'attr') ?>">
-
                                                 <?= csrf_field() ?>
 
                                                 <button type="submit" class="loan-action approve">
@@ -418,13 +396,11 @@
                                                 </button>
                                             </form>
 
-                                            <!-- TOLAK -->
                                             <form action="<?= site_url('admin/peminjaman/tolak/' . $row['id']) ?>"
                                                   method="post"
                                                   class="loan-confirm-form"
                                                   data-action="reject"
                                                   data-book="<?= esc($row['judul'] ?? 'buku ini', 'attr') ?>">
-
                                                 <?= csrf_field() ?>
 
                                                 <button type="submit" class="loan-action reject">
@@ -434,13 +410,11 @@
 
                                         <?php elseif ($rowStatus === 'dipinjam'): ?>
 
-                                            <!-- KEMBALIKAN -->
                                             <form action="<?= site_url('admin/peminjaman/kembalikan/' . $row['id']) ?>"
                                                   method="post"
                                                   class="loan-confirm-form"
                                                   data-action="return"
                                                   data-book="<?= esc($row['judul'] ?? 'buku ini', 'attr') ?>">
-
                                                 <?= csrf_field() ?>
 
                                                 <button type="submit" class="loan-action return">
@@ -453,17 +427,11 @@
                                             <span class="loan-muted">—</span>
 
                                         <?php endif; ?>
-
                                     </div>
-
                                 </td>
-
                             </tr>
-
                         <?php endforeach; ?>
-
                     </tbody>
-
                 </table>
             </div>
 
@@ -471,22 +439,17 @@
 
             <div class="text-center py-5">
                 <i class="bi bi-inbox fs-1" style="color:#b5b1a5"></i>
-
                 <p class="text-secondary mt-3 mb-0">
                     Tidak ada transaksi yang sesuai dengan filter.
                 </p>
             </div>
 
         <?php endif; ?>
-
     </div>
 </div>
 
-<!-- SWEETALERT2 -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-
-    // Notifikasi flashdata
     const successMessage = document.getElementById('loan-success-message');
     const errorMessage = document.getElementById('loan-error-message');
 
@@ -522,11 +485,8 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        // Konfirmasi tindakan transaksi
         document.querySelectorAll('.loan-confirm-form').forEach(function (form) {
-
             form.addEventListener('submit', function (event) {
-
                 event.preventDefault();
 
                 const action = form.dataset.action;
@@ -578,14 +538,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         form.submit();
                     }
                 });
-
             });
-
         });
 
     } else {
-
-        // Fallback jika SweetAlert2 belum dimuat.
         document.querySelectorAll('.loan-confirm-form').forEach(function (form) {
             form.addEventListener('submit', function (event) {
                 const action = form.dataset.action;
@@ -595,14 +551,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     return: 'Proses pengembalian buku ini?'
                 };
 
-                if (!confirm(messages[action] || 'Lanjutkan tindakan ini?')) {
+                if (!window.confirm(messages[action] || 'Lanjutkan tindakan ini?')) {
                     event.preventDefault();
                 }
             });
         });
-
     }
-
 });
 </script>
 

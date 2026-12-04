@@ -255,6 +255,7 @@
         align-items: center;
         gap: 6px;
         transition: .2s;
+        font-family: inherit;
     }
 
     .detail-back-button {

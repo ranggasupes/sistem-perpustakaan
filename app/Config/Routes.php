@@ -29,13 +29,24 @@ $routes->group('admin', ['filter' => 'auth:admin'], static function ($routes) {
     $routes->post('anggota/simpan', 'Admin\AnggotaController::simpan');
     $routes->post('anggota/update/(:num)', 'Admin\AnggotaController::update/$1');
     $routes->post('anggota/hapus/(:num)', 'Admin\AnggotaController::hapus/$1');
+
+    $routes->get('peminjaman', 'Admin\PeminjamanController::index');
+    $routes->get('pengembalian', 'Admin\PeminjamanController::pengembalian');
+    $routes->post('peminjaman/setujui/(:num)', 'Admin\PeminjamanController::setujui/$1');
+    $routes->post('peminjaman/tolak/(:num)', 'Admin\PeminjamanController::tolak/$1');
+    $routes->post('peminjaman/kembalikan/(:num)', 'Admin\PeminjamanController::kembalikan/$1');
+
+    $routes->get('laporan', 'Admin\LaporanController::index');
+    $routes->get('laporan/export', 'Admin\LaporanController::export');
+
+    $routes->get('log', 'Admin\LogController::index');
 });
 
 $routes->group('anggota', ['filter' => 'auth:anggota'], static function ($routes) {
     $routes->get('dashboard', 'Anggota\DashboardController::index');
 
     $routes->get('katalog', 'Anggota\KatalogController::index');
-    $routes->get('katalog/(:num)', 'Anggota\KatalogController::detail/$1'); 
+    $routes->get('katalog/(:num)', 'Anggota\KatalogController::detail/$1');
 
     $routes->get('peminjaman', 'Anggota\PeminjamanController::index');
     $routes->post('peminjaman/ajukan', 'Anggota\PeminjamanController::ajukan');
