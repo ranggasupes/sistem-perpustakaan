@@ -20,15 +20,31 @@ class BukuController extends BaseController
         $this->logModel = new LogAktivitasModel();
     }
 
-    // MENAMPILKAN DATA BUKU
+    // MENAMPILKAN DATA BUKU DENGAN PAGINATION
     public function index()
     {
         $keyword = trim($this->request->getGet('keyword') ?? '');
         $kategoriId = $this->request->getGet('kategori_id');
 
         $builder = $this->bukuModel
-            ->select('buku.*, kategori.nama_kategori')
-            ->join('kategori', 'kategori.id = buku.kategori_id', 'left');
+            ->select("
+                buku.*,
+                GROUP_CONCAT(
+                    DISTINCT kategori.nama_kategori
+                    ORDER BY kategori.nama_kategori
+                    SEPARATOR ', '
+                ) AS nama_kategori
+            ")
+            ->join(
+                'buku_kategori',
+                'buku_kategori.buku_id = buku.id',
+                'left'
+            )
+            ->join(
+                'kategori',
+                'kategori.id = buku_kategori.kategori_id',
+                'left'
+            );
 
         if ($keyword !== '') {
             $builder->groupStart()
@@ -39,11 +55,44 @@ class BukuController extends BaseController
         }
 
         if ($kategoriId !== null && $kategoriId !== '') {
-            $builder->where('buku.kategori_id', $kategoriId);
+            $builder->where(
+                'buku.id IN (
+                    SELECT bk.buku_id
+                    FROM buku_kategori bk
+                    WHERE bk.kategori_id = ' . (int) $kategoriId . '
+                )',
+                null,
+                false
+            );
         }
 
+        // Maksimal 10 buku dalam satu halaman.
+        $buku = $builder
+            ->groupBy('buku.id')
+            ->orderBy('buku.id', 'DESC')
+            ->paginate(10, 'buku');
+
+        // Mengambil genre setiap buku untuk modal edit.
+        $db = db_connect();
+
+        foreach ($buku as &$item) {
+            $genre = $db->table('buku_kategori')
+                ->select('kategori_id')
+                ->where('buku_id', $item['id'])
+                ->get()
+                ->getResultArray();
+
+            $item['genre_ids'] = array_map(
+                'intval',
+                array_column($genre, 'kategori_id')
+            );
+        }
+
+        unset($item);
+
         $data = [
-            'buku' => $builder->orderBy('buku.id', 'DESC')->findAll(),
+            'buku' => $buku,
+            'pager' => $this->bukuModel->pager,
             'kategori' => $this->kategoriModel
                 ->orderBy('nama_kategori', 'ASC')
                 ->findAll(),
@@ -57,11 +106,8 @@ class BukuController extends BaseController
     // MENAMBAHKAN BUKU
     public function simpan()
     {
-        $file = $this->request->getFile('gambar');
-
         $rules = [
             'judul' => 'required|min_length[2]|max_length[255]',
-            'kategori_id' => 'required|is_natural_no_zero',
             'penulis' => 'required|max_length[255]',
             'penerbit' => 'permit_empty|max_length[255]',
             'tahun_terbit' => 'required|exact_length[4]|numeric',
@@ -77,10 +123,16 @@ class BukuController extends BaseController
         }
 
         $data = $this->request->getPost();
+        $kategoriIds = $this->ambilGenreValid();
 
-        if (!$this->kategoriModel->find($data['kategori_id'])) {
+        if (empty($kategoriIds)) {
             return redirect()->back()->withInput()
-                ->with('error', 'Kategori tidak ditemukan.');
+                ->with('error', 'Pilih minimal satu genre untuk buku.');
+        }
+
+        if (!$this->semuaGenreValid($kategoriIds)) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Terdapat genre yang tidak valid.');
         }
 
         if ((int) $data['stok_tersedia'] > (int) $data['stok_total']) {
@@ -88,6 +140,7 @@ class BukuController extends BaseController
                 ->with('error', 'Stok tersedia tidak boleh melebihi stok total.');
         }
 
+        $file = $this->request->getFile('gambar');
         $namaGambar = null;
 
         if ($file && $file->getError() !== UPLOAD_ERR_NO_FILE) {
@@ -104,37 +157,43 @@ class BukuController extends BaseController
             }
         }
 
-        $dataBuku = [
-            'kategori_id' => (int) $data['kategori_id'],
-            'judul' => trim($data['judul']),
-            'penulis' => trim($data['penulis']),
-            'penerbit' => trim($data['penerbit'] ?? ''),
-            'tahun_terbit' => (int) $data['tahun_terbit'],
-            'isbn' => trim($data['isbn'] ?? ''),
-            'stok_total' => (int) $data['stok_total'],
-            'stok_tersedia' => (int) $data['stok_tersedia'],
-            'deskripsi' => trim($data['deskripsi'] ?? ''),
-            'gambar' => $namaGambar
-        ];
+        $db = db_connect();
+        $db->transBegin();
 
         try {
+            $dataBuku = [
+                'kategori_id' => $kategoriIds[0],
+                'judul' => trim($data['judul']),
+                'penulis' => trim($data['penulis']),
+                'penerbit' => trim($data['penerbit'] ?? ''),
+                'tahun_terbit' => (int) $data['tahun_terbit'],
+                'isbn' => trim($data['isbn'] ?? '') ?: null,
+                'stok_total' => (int) $data['stok_total'],
+                'stok_tersedia' => (int) $data['stok_tersedia'],
+                'deskripsi' => trim($data['deskripsi'] ?? ''),
+                'gambar' => $namaGambar
+            ];
+
             $idBuku = $this->bukuModel->insert($dataBuku);
 
-            if ($idBuku === false || $idBuku === null) {
-                $errorModel = $this->bukuModel->errors();
-                $errorDB = db_connect()->error();
-
-                $pesan = !empty($errorModel)
-                    ? implode(', ', $errorModel)
-                    : ($errorDB['message'] ?? 'Penyimpanan database gagal.');
-
-                if ($namaGambar) {
-                    $this->hapusFileGambar($namaGambar);
-                }
-
-                return redirect()->back()->withInput()
-                    ->with('error', 'Buku gagal disimpan: ' . $pesan);
+            if (!$idBuku) {
+                throw new \RuntimeException(
+                    $this->pesanErrorDatabase('Buku gagal disimpan.')
+                );
             }
+
+            foreach ($kategoriIds as $kategoriId) {
+                $db->table('buku_kategori')->insert([
+                    'buku_id' => $idBuku,
+                    'kategori_id' => $kategoriId
+                ]);
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Gagal menyimpan relasi genre buku.');
+            }
+
+            $db->transCommit();
 
             $this->catatAktivitas('Menambahkan buku: ' . $data['judul']);
 
@@ -142,6 +201,8 @@ class BukuController extends BaseController
                 ->with('success', 'Buku berhasil ditambahkan.');
 
         } catch (\Throwable $e) {
+            $db->transRollback();
+
             if ($namaGambar) {
                 $this->hapusFileGambar($namaGambar);
             }
@@ -149,7 +210,7 @@ class BukuController extends BaseController
             log_message('error', 'Gagal menyimpan buku: ' . $e->getMessage());
 
             return redirect()->back()->withInput()
-                ->with('error', 'Terjadi kesalahan saat menyimpan buku: ' . $e->getMessage());
+                ->with('error', 'Buku gagal disimpan: ' . $e->getMessage());
         }
     }
 
@@ -165,7 +226,6 @@ class BukuController extends BaseController
 
         $rules = [
             'judul' => 'required|min_length[2]|max_length[255]',
-            'kategori_id' => 'required|is_natural_no_zero',
             'penulis' => 'required|max_length[255]',
             'penerbit' => 'permit_empty|max_length[255]',
             'tahun_terbit' => 'required|exact_length[4]|numeric',
@@ -181,10 +241,16 @@ class BukuController extends BaseController
         }
 
         $data = $this->request->getPost();
+        $kategoriIds = $this->ambilGenreValid();
 
-        if (!$this->kategoriModel->find($data['kategori_id'])) {
+        if (empty($kategoriIds)) {
             return redirect()->back()->withInput()
-                ->with('error', 'Kategori tidak ditemukan.');
+                ->with('error', 'Pilih minimal satu genre untuk buku.');
+        }
+
+        if (!$this->semuaGenreValid($kategoriIds)) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Terdapat genre yang tidak valid.');
         }
 
         $stokDipinjam = (int) $buku['stok_total']
@@ -224,14 +290,17 @@ class BukuController extends BaseController
             $namaGambar = $gambarBaru;
         }
 
+        $db = db_connect();
+        $db->transBegin();
+
         try {
             $hasil = $this->bukuModel->update($id, [
-                'kategori_id' => (int) $data['kategori_id'],
+                'kategori_id' => $kategoriIds[0],
                 'judul' => trim($data['judul']),
                 'penulis' => trim($data['penulis']),
                 'penerbit' => trim($data['penerbit'] ?? ''),
                 'tahun_terbit' => (int) $data['tahun_terbit'],
-                'isbn' => trim($data['isbn'] ?? ''),
+                'isbn' => trim($data['isbn'] ?? '') ?: null,
                 'stok_total' => $stokTotalBaru,
                 'stok_tersedia' => $stokTersediaBaru,
                 'deskripsi' => trim($data['deskripsi'] ?? ''),
@@ -239,20 +308,27 @@ class BukuController extends BaseController
             ]);
 
             if ($hasil === false) {
-                $errorModel = $this->bukuModel->errors();
-                $errorDB = db_connect()->error();
-
-                $pesan = !empty($errorModel)
-                    ? implode(', ', $errorModel)
-                    : ($errorDB['message'] ?? 'Pembaruan database gagal.');
-
-                if ($gambarBaru) {
-                    $this->hapusFileGambar($gambarBaru);
-                }
-
-                return redirect()->back()->withInput()
-                    ->with('error', 'Data buku gagal diperbarui: ' . $pesan);
+                throw new \RuntimeException(
+                    $this->pesanErrorDatabase('Data buku gagal diperbarui.')
+                );
             }
+
+            $db->table('buku_kategori')
+                ->where('buku_id', $id)
+                ->delete();
+
+            foreach ($kategoriIds as $kategoriId) {
+                $db->table('buku_kategori')->insert([
+                    'buku_id' => $id,
+                    'kategori_id' => $kategoriId
+                ]);
+            }
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Gagal memperbarui genre buku.');
+            }
+
+            $db->transCommit();
 
             if ($gambarBaru) {
                 $this->hapusFileGambar($buku['gambar']);
@@ -264,6 +340,8 @@ class BukuController extends BaseController
                 ->with('success', 'Data buku berhasil diperbarui.');
 
         } catch (\Throwable $e) {
+            $db->transRollback();
+
             if ($gambarBaru) {
                 $this->hapusFileGambar($gambarBaru);
             }
@@ -271,7 +349,7 @@ class BukuController extends BaseController
             log_message('error', 'Gagal memperbarui buku: ' . $e->getMessage());
 
             return redirect()->back()->withInput()
-                ->with('error', 'Terjadi kesalahan saat memperbarui buku: ' . $e->getMessage());
+                ->with('error', 'Data buku gagal diperbarui: ' . $e->getMessage());
         }
     }
 
@@ -299,10 +377,8 @@ class BukuController extends BaseController
             $hasil = $this->bukuModel->delete($id);
 
             if ($hasil === false) {
-                $errorDB = db_connect()->error();
-
                 return redirect()->to('/admin/buku')
-                    ->with('error', 'Buku gagal dihapus: ' . ($errorDB['message'] ?? 'Kesalahan database.'));
+                    ->with('error', $this->pesanErrorDatabase('Buku gagal dihapus.'));
             }
 
             $this->hapusFileGambar($buku['gambar']);
@@ -315,8 +391,57 @@ class BukuController extends BaseController
             log_message('error', 'Gagal menghapus buku: ' . $e->getMessage());
 
             return redirect()->to('/admin/buku')
-                ->with('error', 'Terjadi kesalahan saat menghapus buku: ' . $e->getMessage());
+                ->with('error', 'Terjadi kesalahan saat menghapus buku.');
         }
+    }
+
+    // MENGAMBIL DAN MEMVALIDASI GENRE
+    private function ambilGenreValid(): array
+    {
+        $kategoriIds = $this->request->getPost('kategori_ids');
+
+        if (!is_array($kategoriIds)) {
+            return [];
+        }
+
+        $hasil = [];
+
+        foreach ($kategoriIds as $id) {
+            if (
+                filter_var($id, FILTER_VALIDATE_INT) !== false
+                && (int) $id > 0
+            ) {
+                $hasil[] = (int) $id;
+            }
+        }
+
+        return array_values(array_unique($hasil));
+    }
+
+    private function semuaGenreValid(array $kategoriIds): bool
+    {
+        if (empty($kategoriIds)) {
+            return false;
+        }
+
+        $jumlahValid = $this->kategoriModel
+            ->whereIn('id', $kategoriIds)
+            ->countAllResults();
+
+        return $jumlahValid === count($kategoriIds);
+    }
+
+    // PESAN ERROR DATABASE
+    private function pesanErrorDatabase($pesanDefault)
+    {
+        $errorModel = $this->bukuModel->errors();
+        $errorDB = db_connect()->error();
+
+        if (!empty($errorModel)) {
+            return implode(', ', $errorModel);
+        }
+
+        return $errorDB['message'] ?? $pesanDefault;
     }
 
     // VALIDASI GAMBAR

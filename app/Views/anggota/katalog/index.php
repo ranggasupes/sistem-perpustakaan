@@ -3,6 +3,40 @@
 
 <?= $this->section('content') ?>
 
+<?php
+    $totalBuku = (int) ($totalBuku ?? 0);
+    $perPage = 12;
+    $halamanAktif = max(1, (int) ($pager->getCurrentPage('buku') ?? 1));
+    $totalHalaman = max(1, (int) ($pager->getPageCount('buku') ?? 1));
+
+    $awalData = $totalBuku > 0
+        ? (($halamanAktif - 1) * $perPage) + 1
+        : 0;
+
+    $akhirData = min($halamanAktif * $perPage, $totalBuku);
+
+    $nomorAwal = max(1, $halamanAktif - 2);
+    $nomorAkhir = min($totalHalaman, $halamanAktif + 2);
+
+    // Pertahankan filter pencarian saat berpindah halaman.
+    $parameterUrl = [];
+
+    if (!empty($keyword)) {
+        $parameterUrl['cari'] = $keyword;
+    }
+
+    if (!empty($kategoriTerpilih)) {
+        $parameterUrl['kategori'] = $kategoriTerpilih;
+    }
+
+    $urlHalaman = static function ($halaman) use ($parameterUrl) {
+        $parameter = $parameterUrl;
+        $parameter['page_buku'] = $halaman;
+
+        return site_url('anggota/katalog') . '?' . http_build_query($parameter);
+    };
+?>
+
 <style>
     .catalog-page {
         --ink: #263b40;
@@ -68,7 +102,7 @@
 
     .catalog-control {
         background: #f8f6f0;
-        border: 1px solid #e9e4d9;
+        border: 1px solid var(--line);
         border-radius: 2px;
         min-height: 43px;
         font-size: 12px;
@@ -123,6 +157,7 @@
         font-weight: 400;
     }
 
+    /* BOOK CARD */
     .book-card {
         height: 100%;
         background: var(--paper);
@@ -179,7 +214,7 @@
         font-size: 9px;
         font-weight: 700;
         letter-spacing: .4px;
-        background: #fffefa;
+        background: var(--paper);
         color: var(--green);
     }
 
@@ -198,6 +233,7 @@
         letter-spacing: 1.2px;
         text-transform: uppercase;
         margin-bottom: 9px;
+        line-height: 1.6;
     }
 
     .book-title {
@@ -246,6 +282,7 @@
         color: white;
     }
 
+    /* EMPTY STATE */
     .catalog-empty {
         background: var(--paper);
         border: 1px solid var(--line);
@@ -265,6 +302,77 @@
         margin-top: 17px;
     }
 
+    /* PAGINATION */
+    .catalog-pagination-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+        padding: 22px 0;
+        margin-top: 35px;
+        border-top: 1px solid var(--line);
+    }
+
+    .catalog-pagination-info {
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    .catalog-pagination-info strong {
+        color: var(--navy);
+        font-weight: 700;
+    }
+
+    .catalog-pagination {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .catalog-page-link {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper);
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 600;
+        transition: all .2s ease;
+    }
+
+    .catalog-page-link:hover {
+        background: #eaeFEA;
+        border-color: #c9d5cc;
+        color: var(--navy);
+    }
+
+    .catalog-page-link.active {
+        background: var(--navy);
+        border-color: var(--navy);
+        color: var(--paper);
+        pointer-events: none;
+    }
+
+    .catalog-page-link.disabled {
+        background: #f8f6f0;
+        border-color: var(--line);
+        color: #b7b4aa;
+        pointer-events: none;
+    }
+
+    .catalog-page-ellipsis {
+        color: var(--muted);
+        font-size: 12px;
+        padding: 0 3px;
+    }
+
     @media(max-width: 767px) {
         .catalog-title {
             font-size: 32px;
@@ -280,6 +388,22 @@
 
         .book-title {
             font-size: 15px;
+        }
+
+        .catalog-pagination-wrapper {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .catalog-pagination {
+            gap: 5px;
+        }
+
+        .catalog-page-link {
+            min-width: 32px;
+            height: 32px;
+            padding: 0 8px;
+            font-size: 10px;
         }
     }
 </style>
@@ -303,14 +427,15 @@
         </div>
 
         <div class="text-end">
-            <div class="catalog-count"><?= count($buku) ?></div>
+            <div class="catalog-count">
+                <?= number_format($totalBuku, 0, ',', '.') ?>
+            </div>
             <div class="catalog-description">Buku ditemukan</div>
         </div>
     </div>
 
     <!-- FILTER -->
     <div class="catalog-filter">
-
         <form action="<?= site_url('anggota/katalog') ?>" method="get">
 
             <div class="row g-3 align-items-end">
@@ -342,7 +467,6 @@
                             <option
                                 value="<?= esc($item['id']) ?>"
                                 <?= (string) ($kategoriTerpilih ?? '') === (string) $item['id'] ? 'selected' : '' ?>>
-
                                 <?= esc($item['nama_kategori']) ?>
                             </option>
                         <?php endforeach; ?>
@@ -384,18 +508,20 @@
 
     <?php if (!empty($buku)): ?>
 
+        <!-- BOOK GRID -->
         <div class="row g-3 g-lg-4">
 
             <?php foreach ($buku as $item): ?>
 
                 <div class="col-6 col-md-4 col-xl-3">
-
                     <article class="book-card">
 
                         <div class="book-cover">
 
-                            <?php if (!empty($item['gambar']) &&
-                                is_file(FCPATH . 'uploads/buku/' . $item['gambar'])): ?>
+                            <?php if (
+                                !empty($item['gambar']) &&
+                                is_file(FCPATH . 'uploads/buku/' . $item['gambar'])
+                            ): ?>
 
                                 <img
                                     src="<?= base_url('uploads/buku/' . $item['gambar']) ?>"
@@ -439,7 +565,6 @@
                             <a
                                 href="<?= site_url('anggota/katalog/' . $item['id']) ?>"
                                 class="book-detail-button">
-
                                 LIHAT DETAIL
                                 <i class="bi bi-arrow-up-right ms-1"></i>
                             </a>
@@ -447,15 +572,105 @@
                         </div>
 
                     </article>
-
                 </div>
 
             <?php endforeach; ?>
 
         </div>
 
+        <!-- PAGINATION -->
+        <?php if ($totalHalaman > 1): ?>
+
+            <div class="catalog-pagination-wrapper">
+
+                <div class="catalog-pagination-info">
+                    Menampilkan
+                    <strong><?= number_format($awalData, 0, ',', '.') ?>–<?= number_format($akhirData, 0, ',', '.') ?></strong>
+                    dari
+                    <strong><?= number_format($totalBuku, 0, ',', '.') ?></strong>
+                    buku
+                </div>
+
+                <nav class="catalog-pagination" aria-label="Navigasi halaman katalog">
+
+                    <!-- PREVIOUS -->
+                    <?php if ($halamanAktif > 1): ?>
+                        <a
+                            href="<?= esc($urlHalaman($halamanAktif - 1)) ?>"
+                            class="catalog-page-link"
+                            aria-label="Halaman sebelumnya">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    <?php else: ?>
+                        <span class="catalog-page-link disabled">
+                            <i class="bi bi-chevron-left"></i>
+                        </span>
+                    <?php endif; ?>
+
+                    <!-- FIRST PAGE -->
+                    <?php if ($nomorAwal > 1): ?>
+                        <a href="<?= esc($urlHalaman(1)) ?>" class="catalog-page-link">1</a>
+
+                        <?php if ($nomorAwal > 2): ?>
+                            <span class="catalog-page-ellipsis">...</span>
+                        <?php endif; ?>
+                    <?php endif; ?>
+
+                    <!-- PAGE NUMBERS -->
+                    <?php for ($halaman = $nomorAwal; $halaman <= $nomorAkhir; $halaman++): ?>
+
+                        <?php if ($halaman === $halamanAktif): ?>
+                            <span class="catalog-page-link active" aria-current="page">
+                                <?= $halaman ?>
+                            </span>
+                        <?php else: ?>
+                            <a
+                                href="<?= esc($urlHalaman($halaman)) ?>"
+                                class="catalog-page-link">
+                                <?= $halaman ?>
+                            </a>
+                        <?php endif; ?>
+
+                    <?php endfor; ?>
+
+                    <!-- LAST PAGE -->
+                    <?php if ($nomorAkhir < $totalHalaman): ?>
+
+                        <?php if ($nomorAkhir < $totalHalaman - 1): ?>
+                            <span class="catalog-page-ellipsis">...</span>
+                        <?php endif; ?>
+
+                        <a
+                            href="<?= esc($urlHalaman($totalHalaman)) ?>"
+                            class="catalog-page-link">
+                            <?= $totalHalaman ?>
+                        </a>
+
+                    <?php endif; ?>
+
+                    <!-- NEXT -->
+                    <?php if ($halamanAktif < $totalHalaman): ?>
+                        <a
+                            href="<?= esc($urlHalaman($halamanAktif + 1)) ?>"
+                            class="catalog-page-link"
+                            aria-label="Halaman berikutnya">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    <?php else: ?>
+                        <span class="catalog-page-link disabled">
+                            <i class="bi bi-chevron-right"></i>
+                        </span>
+                    <?php endif; ?>
+
+                </nav>
+
+            </div>
+
+        <?php endif; ?>
+
     <?php else: ?>
 
+        <!-- EMPTY STATE -->
         <div class="catalog-empty">
             <i class="bi bi-journal-x"></i>
 

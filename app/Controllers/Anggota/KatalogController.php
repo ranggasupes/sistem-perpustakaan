@@ -17,8 +17,9 @@ class KatalogController extends BaseController
         $kategoriId = $this->request->getGet('kategori');
 
         $builder = $bukuModel
-            ->select('buku.*, kategori.nama_kategori')
-            ->join('kategori', 'kategori.id = buku.kategori_id', 'left');
+            ->select('buku.*, GROUP_CONCAT(DISTINCT kategori.nama_kategori ORDER BY kategori.nama_kategori SEPARATOR ", ") AS nama_kategori')
+            ->join('buku_kategori', 'buku_kategori.buku_id = buku.id', 'left')
+            ->join('kategori', 'kategori.id = buku_kategori.kategori_id', 'left');
 
         if ($keyword !== '') {
             $builder->groupStart()
@@ -30,15 +31,30 @@ class KatalogController extends BaseController
         }
 
         if ($kategoriId !== null && ctype_digit((string) $kategoriId)) {
-            $builder->where('buku.kategori_id', (int) $kategoriId);
+            $builder->where(
+                'buku.id IN (
+                    SELECT bk.buku_id
+                    FROM buku_kategori bk
+                    WHERE bk.kategori_id = ' . (int) $kategoriId . '
+                )',
+                null,
+                false
+            );
         }
+
+        $builder->groupBy('buku.id');
+        $builder->orderBy('buku.id', 'DESC');
+
+        $perPage = 12;
 
         $data = [
             'title' => 'Katalog Buku',
-            'buku' => $builder->orderBy('buku.id', 'DESC')->findAll(),
-            'kategori' => $kategoriModel->findAll(),
+            'buku' => $builder->paginate($perPage, 'buku'),
+            'pager' => $bukuModel->pager,
+            'kategori' => $kategoriModel->orderBy('nama_kategori', 'ASC')->findAll(),
             'keyword' => $keyword,
             'kategoriTerpilih' => $kategoriId,
+            'totalBuku' => $bukuModel->pager->getTotal('buku'),
         ];
 
         return view('anggota/katalog/index', $data);
@@ -49,9 +65,11 @@ class KatalogController extends BaseController
         $bukuModel = new BukuModel();
 
         $buku = $bukuModel
-            ->select('buku.*, kategori.nama_kategori')
-            ->join('kategori', 'kategori.id = buku.kategori_id', 'left')
+            ->select('buku.*, GROUP_CONCAT(DISTINCT kategori.nama_kategori ORDER BY kategori.nama_kategori SEPARATOR ", ") AS nama_kategori')
+            ->join('buku_kategori', 'buku_kategori.buku_id = buku.id', 'left')
+            ->join('kategori', 'kategori.id = buku_kategori.kategori_id', 'left')
             ->where('buku.id', $id)
+            ->groupBy('buku.id')
             ->first();
 
         if (!$buku) {
