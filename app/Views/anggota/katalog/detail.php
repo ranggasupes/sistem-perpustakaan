@@ -26,6 +26,7 @@
         --paper: #fffefa;
         --muted: #85877f;
         --line: #e9e4d9;
+
         color: var(--ink);
     }
 
@@ -230,6 +231,7 @@
     .stock-progress div {
         height: 100%;
         background: var(--green);
+        transition: width .3s ease;
     }
 
     .detail-actions {
@@ -239,13 +241,20 @@
     }
 
     .detail-back-button,
-    .detail-catalog-button {
-        padding: 12px 17px;
+    .detail-borrow-button,
+    .detail-disabled-button {
+        padding: 13px 15px;
         text-align: center;
         font-size: 10px;
         font-weight: 700;
         letter-spacing: .5px;
+        border-radius: 3px;
         flex: 1;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        transition: .2s;
     }
 
     .detail-back-button {
@@ -259,15 +268,24 @@
         color: var(--navy);
     }
 
-    .detail-catalog-button {
+    .detail-borrow-button {
         background: var(--navy);
         color: white;
         border: 1px solid var(--navy);
+        cursor: pointer;
     }
 
-    .detail-catalog-button:hover {
+    .detail-borrow-button:hover {
         background: var(--green);
+        border-color: var(--green);
         color: white;
+    }
+
+    .detail-disabled-button {
+        background: #e8e5dd;
+        color: #929187;
+        border: 1px solid #e8e5dd;
+        cursor: not-allowed;
     }
 
     .bibliography-panel {
@@ -352,6 +370,17 @@
 
         .bibliography-panel {
             padding: 18px;
+        }
+
+        .detail-actions {
+            flex-direction: column;
+        }
+
+        .detail-back-button,
+        .detail-borrow-button,
+        .detail-disabled-button {
+            width: 100%;
+            min-height: 43px;
         }
     }
 </style>
@@ -481,6 +510,7 @@
 
                             <div class="stock-value <?= $tersedia ? '' : 'empty' ?>">
                                 <?= $stok ?>
+
                                 <span style="font-family:inherit;font-size:12px;color:#85877f">
                                     dari <?= $totalStok ?> buku
                                 </span>
@@ -510,15 +540,47 @@
 
                     <a href="<?= site_url('anggota/katalog') ?>"
                        class="detail-back-button">
-                        <i class="bi bi-arrow-left me-1"></i>
+                        <i class="bi bi-arrow-left"></i>
                         KEMBALI
                     </a>
 
-                    <a href="<?= site_url('anggota/katalog') ?>"
-                       class="detail-catalog-button">
-                        <i class="bi bi-collection me-1"></i>
-                        JELAJAHI KOLEKSI
-                    </a>
+                    <?php if ($tersedia): ?>
+
+                        <form
+                            action="<?= site_url('anggota/peminjaman/ajukan') ?>"
+                            method="post"
+                            id="formAjukanPeminjaman"
+                            style="flex:1;"
+                        >
+                            <?= csrf_field() ?>
+
+                            <input
+                                type="hidden"
+                                name="buku_id"
+                                value="<?= esc($buku['id']) ?>"
+                            >
+
+                            <button
+                                type="submit"
+                                class="detail-borrow-button w-100"
+                            >
+                                <i class="bi bi-bookmark-plus"></i>
+                                AJUKAN PEMINJAMAN
+                            </button>
+                        </form>
+
+                    <?php else: ?>
+
+                        <button
+                            type="button"
+                            class="detail-disabled-button"
+                            disabled
+                        >
+                            <i class="bi bi-x-circle"></i>
+                            STOK HABIS
+                        </button>
+
+                    <?php endif; ?>
 
                 </div>
 
@@ -610,11 +672,42 @@
 
         <p>
             Pastikan stok buku tersedia sebelum mengajukan peminjaman.
+            Pengajuan akan diperiksa oleh admin perpustakaan.
             Jaga kondisi buku dan kembalikan sesuai tanggal jatuh tempo
             agar koleksi dapat dimanfaatkan anggota lainnya.
         </p>
     </div>
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const form = document.getElementById('formAjukanPeminjaman');
+
+    if (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            Swal.fire({
+                title: 'Ajukan Peminjaman?',
+                text: 'Kamu akan mengajukan peminjaman buku ini. Pengajuan akan diperiksa oleh admin perpustakaan.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Ajukan',
+                cancelButtonText: 'Periksa Lagi',
+                confirmButtonColor: '#526D65',
+                cancelButtonColor: '#A87854',
+                reverseButtons: true
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        });
+    }
+
+});
+</script>
 
 <?= $this->endSection() ?>

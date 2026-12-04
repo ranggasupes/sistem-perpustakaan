@@ -36,4 +36,8 @@ $routes->group('anggota', ['filter' => 'auth:anggota'], static function ($routes
 
     $routes->get('katalog', 'Anggota\KatalogController::index');
     $routes->get('katalog/(:num)', 'Anggota\KatalogController::detail/$1'); 
+
+    $routes->get('peminjaman', 'Anggota\PeminjamanController::index');
+    $routes->post('peminjaman/ajukan', 'Anggota\PeminjamanController::ajukan');
+    $routes->post('peminjaman/batalkan/(:num)', 'Anggota\PeminjamanController::batalkan/$1');
 });
