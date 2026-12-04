@@ -33,4 +33,7 @@ $routes->group('admin', ['filter' => 'auth:admin'], static function ($routes) {
 
 $routes->group('anggota', ['filter' => 'auth:anggota'], static function ($routes) {
     $routes->get('dashboard', 'Anggota\DashboardController::index');
+
+    $routes->get('katalog', 'Anggota\KatalogController::index');
+    $routes->get('katalog/(:num)', 'Anggota\KatalogController::detail/$1'); 
 });
