@@ -14,6 +14,14 @@ $routes->post('/logout', 'AuthController::logout');
 
 $routes->group('admin', ['filter' => 'auth:admin'], static function ($routes) {
     $routes->get('dashboard', 'Admin\DashboardController::index');
+    $routes->get('kategori', 'Admin\KategoriController::index');
+    $routes->post('kategori/simpan', 'Admin\KategoriController::simpan');
+    $routes->post('kategori/update/(:num)', 'Admin\KategoriController::update/$1');
+    $routes->post('kategori/hapus/(:num)', 'Admin\KategoriController::hapus/$1');
+    $routes->get('buku', 'Admin\BukuController::index');
+    $routes->post('buku/simpan', 'Admin\BukuController::simpan');
+    $routes->post('buku/update/(:num)', 'Admin\BukuController::update/$1');
+    $routes->post('buku/hapus/(:num)', 'Admin\BukuController::hapus/$1');
 });
 
 $routes->group('anggota', ['filter' => 'auth:anggota'], static function ($routes) {
