@@ -198,6 +198,39 @@
             color: white;
         }
 
+        /* ALERTS */
+
+        .member-alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 16px;
+            margin-bottom: 22px;
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            background: var(--paper);
+            color: var(--ink);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .member-alert i {
+            font-size: 15px;
+            margin-top: 1px;
+        }
+
+        .member-alert.success {
+            background: #e8efe6;
+            border-color: #cfdcc9;
+            color: #52745d;
+        }
+
+        .member-alert.error {
+            background: #f5e7e3;
+            border-color: #e5cfc7;
+            color: #a65348;
+        }
+
         /* MOBILE */
 
         .navbar-toggler {
@@ -354,6 +387,20 @@
 </nav>
 
 <main class="member-container">
+    <?php if (session()->getFlashdata('success')): ?>
+        <div class="member-alert success">
+            <i class="bi bi-check-circle"></i>
+            <div><?= esc(session()->getFlashdata('success')) ?></div>
+        </div>
+    <?php endif; ?>
+
+    <?php if (session()->getFlashdata('error')): ?>
+        <div class="member-alert error">
+            <i class="bi bi-exclamation-circle"></i>
+            <div><?= esc(session()->getFlashdata('error')) ?></div>
+        </div>
+    <?php endif; ?>
+
     <?= $this->renderSection('content') ?>
 </main>
 

@@ -117,7 +117,8 @@ class KategoriController extends BaseController
     {
         $this->logModel->insert([
             'user_id' => session()->get('user_id'),
-            'aktivitas' => $aktivitas
+            'aktivitas' => $aktivitas,
+            'created_at' => date('Y-m-d H:i:s')
         ]);
     }
 }

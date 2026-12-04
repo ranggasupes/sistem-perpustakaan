@@ -14,7 +14,8 @@ class LogAktivitasModel extends Model
 
     protected $allowedFields = [
         'user_id',
-        'aktivitas'
+        'aktivitas',
+        'created_at',
     ];
 
     protected $useTimestamps = false;

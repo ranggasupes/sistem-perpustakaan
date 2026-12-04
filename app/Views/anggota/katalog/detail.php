@@ -246,6 +246,7 @@
         font-weight: 700;
         letter-spacing: .5px;
         flex: 1;
+        font-family: inherit;
     }
 
     .detail-back-button {
@@ -514,11 +515,27 @@
                         KEMBALI
                     </a>
 
-                    <a href="<?= site_url('anggota/katalog') ?>"
-                       class="detail-catalog-button">
-                        <i class="bi bi-collection me-1"></i>
-                        JELAJAHI KOLEKSI
-                    </a>
+                    <?php if ($tersedia): ?>
+                        <form action="<?= site_url('anggota/peminjaman/ajukan/' . $buku['id']) ?>"
+                              method="post"
+                              style="flex:1;display:flex">
+                            <?= csrf_field() ?>
+                            <button type="submit"
+                                    class="detail-catalog-button"
+                                    style="flex:1;cursor:pointer">
+                                <i class="bi bi-bookmark-plus me-1"></i>
+                                PINJAM BUKU
+                            </button>
+                        </form>
+                    <?php else: ?>
+                        <button type="button"
+                                class="detail-catalog-button"
+                                disabled
+                                style="flex:1;opacity:.45;cursor:not-allowed">
+                            <i class="bi bi-slash-circle me-1"></i>
+                            STOK HABIS
+                        </button>
+                    <?php endif; ?>
 
                 </div>
 

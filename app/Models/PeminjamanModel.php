@@ -19,20 +19,36 @@ class PeminjamanModel extends Model
         'tanggal_jatuh_tempo',
         'tanggal_kembali',
         'status',
-        'denda'
+        'denda',
+        'created_at'
     ];
 
     protected $useTimestamps = false;
 
-    public function getDataPeminjaman()
+    public function getDataPeminjaman(?string $status = null, ?string $keyword = null)
     {
-        return $this->select(
-            'peminjaman.*, users.nama, buku.judul'
+        $builder = $this->select(
+            'peminjaman.*, users.nama, users.email, buku.judul, buku.penulis'
         )
         ->join('users', 'users.id = peminjaman.user_id')
-        ->join('buku', 'buku.id = peminjaman.buku_id')
-        ->orderBy('peminjaman.id', 'DESC')
-        ->findAll();
+        ->join('buku', 'buku.id = peminjaman.buku_id');
+
+        if ($status !== null && $status !== '') {
+            $builder->where('peminjaman.status', $status);
+        }
+
+        if ($keyword !== null && $keyword !== '') {
+            $builder->groupStart()
+                ->like('users.nama', $keyword)
+                ->orLike('users.email', $keyword)
+                ->orLike('buku.judul', $keyword)
+                ->orLike('buku.penulis', $keyword)
+                ->groupEnd();
+        }
+
+        return $builder
+            ->orderBy('peminjaman.id', 'DESC')
+            ->findAll();
     }
 
     public function getPeminjamanAnggota($userId)
