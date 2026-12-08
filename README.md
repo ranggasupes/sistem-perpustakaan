@@ -1,69 +1,163 @@
-# CodeIgniter 4 Application Starter
+# 📚 PustakaPro — Sistem Informasi Perpustakaan
 
-## What is CodeIgniter?
+**Kelompok 6 | Sistem Informasi**
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+PustakaPro merupakan aplikasi berbasis web yang dikembangkan untuk membantu proses pengelolaan perpustakaan secara digital. Aplikasi ini menyediakan fasilitas pengelolaan koleksi buku, kategori, data anggota, peminjaman, pengembalian, serta laporan aktivitas perpustakaan.
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+PustakaPro dirancang dengan dua jenis hak akses, yaitu Admin dan Anggota. Admin bertanggung jawab dalam mengelola data serta aktivitas perpustakaan, sedangkan anggota dapat melihat katalog, mencari buku, dan mengajukan peminjaman melalui aplikasi.
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+## ✨ Fitur Utama
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+### 1. Admin
+- **Dashboard Admin:** Menampilkan ringkasan informasi dan aktivitas perpustakaan.
+- **Pengelolaan Data Buku:** Menambahkan, melihat, mengubah, dan menghapus koleksi buku.
+- **Pengelolaan Kategori:** Mengelola kategori atau genre buku.
+- **Pengelolaan Data Anggota:** Melihat dan mengelola informasi anggota perpustakaan.
+- **Pengelolaan Peminjaman:** Memantau dan memproses pengajuan peminjaman buku.
+- **Pengelolaan Pengembalian:** Mencatat pengembalian, keterlambatan, dan denda.
+- **Laporan Perpustakaan:** Menampilkan informasi transaksi dan aktivitas perpustakaan.
+- **Log Aktivitas:** Mencatat aktivitas yang dilakukan dalam sistem.
 
-## Installation & updates
+### 2. Anggota
+- **Dashboard Anggota:** Menampilkan ringkasan informasi peminjaman.
+- **Katalog Buku:** Melihat koleksi buku yang tersedia.
+- **Pencarian Buku:** Mencari buku berdasarkan judul, penulis, penerbit, dan ISBN.
+- **Filter Kategori:** Menyaring koleksi berdasarkan kategori atau genre.
+- **Detail Buku:** Melihat informasi lengkap mengenai buku.
+- **Pengajuan Peminjaman:** Mengajukan peminjaman buku melalui aplikasi.
+- **Riwayat Peminjaman:** Memantau status dan riwayat transaksi peminjaman.
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+## 🛠️ Teknologi yang Digunakan
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+| Teknologi | Keterangan |
+|---|---|
+| PHP | Bahasa pemrograman utama |
+| CodeIgniter 4 | Framework pengembangan aplikasi |
+| MySQL | Sistem manajemen basis data |
+| HTML5 | Struktur halaman web |
+| CSS3 | Pengaturan tampilan aplikasi |
+| JavaScript | Interaksi pada halaman web |
+| Bootstrap 5 | Framework antarmuka pengguna |
+| SweetAlert2 | Notifikasi dan konfirmasi |
+| Git & GitHub | Pengelolaan versi kode |
+| GitHub Actions | Otomatisasi pemeriksaan aplikasi |
 
-## Setup
+## 📋 Persyaratan Sistem
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+Sebelum menjalankan aplikasi, pastikan perangkat telah memiliki:
+- PHP yang sesuai dengan kebutuhan CodeIgniter 4.
+- Composer.
+- MySQL.
+- Web server lokal seperti Laragon.
+- Git.
+- Browser web.
 
-## Important Change with index.php
+## 🚀 Instalasi dan Menjalankan Aplikasi
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+1. **Clone Repository**
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+   ```bash
+   git clone https://github.com/ranggasupes/sistem-perpustakaan.git
+   ```
 
-**Please** read the user guide for a better explanation of how CI4 works!
+2. **Masuk ke Direktori Proyek**
 
-## Repository Management
+   ```bash
+   cd sistem-perpustakaan
+   ```
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+3. **Install Dependency**
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+   ```bash
+   composer install
+   ```
 
-## Server Requirements
+4. **Konfigurasi Environment**
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+   Salin file `env` menjadi `.env`, kemudian sesuaikan konfigurasi aplikasi dan database.
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+   ```bash
+   copy env .env
+   ```
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+5. **Konfigurasi Database**
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+   Buat database dengan nama:
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+   ```sql
+   CREATE DATABASE db_perpustakaan;
+   ```
+
+   Selanjutnya, sesuaikan konfigurasi database pada file `.env`:
+
+   ```ini
+   database.default.hostname = 127.0.0.1
+   database.default.database = db_perpustakaan
+   database.default.username = root
+   database.default.password =
+   database.default.DBDriver = MySQLi
+   database.default.port = 3306
+   ```
+
+6. **Jalankan Migration**
+
+   ```bash
+   php spark migrate
+   ```
+
+7. **Jalankan Seeder (Jika Diperlukan)**
+
+   ```bash
+   php spark db:seed GenreSeeder
+   php spark db:seed BukuSeeder
+   ```
+
+   Pastikan nama dan urutan seeder sesuai dengan file yang tersedia pada proyek.
+
+8. **Jalankan Aplikasi**
+
+   ```bash
+   php spark serve
+   ```
+
+   Buka browser dan akses:
+
+   ```text
+   http://localhost:8080
+   ```
+
+## 🔄 GitHub Actions
+
+PustakaPro menggunakan GitHub Actions untuk melakukan pemeriksaan otomatis terhadap kode aplikasi. Workflow dijalankan ketika terdapat perubahan kode pada branch `main` atau `flesh`, serta ketika terdapat *Pull Request* menuju branch `main`.
+
+Pemeriksaan meliputi:
+- Validasi konfigurasi Composer.
+- Instalasi dependency.
+- Pemeriksaan sintaks PHP.
+- Pemeriksaan daftar route CodeIgniter.
+- Menjalankan PHPUnit apabila konfigurasi pengujian tersedia.
+
+## 👥 Identitas Kelompok
+
+**Kelompok 6**
+
+| No. | Nama Anggota | NIM |
+|---|---|---|
+| 1 | Kinanty Putri Aulia | F5212510004 |
+| 2 | Patimah Azzahra | F5212510006 |
+| 3 | Amandita Isyana Putri | F5212510017 |
+| 4 | Flesh Exel Saputra Tangkidi | F5212510021 |
+| 5 | Rosaria Reflin Gala | F5212510029 |
+| 6 | Rangga Ferdi Kurniawan | F5212510032 |
+
+## 📂 Repository
+
+Source code aplikasi PustakaPro dapat diakses melalui GitHub:
+
+https://github.com/ranggasupes/sistem-perpustakaan
+
+---
+
+**PustakaPro — Mengelola Perpustakaan Menjadi Lebih Mudah dan Terorganisasi.**
+
+Dikembangkan oleh Kelompok 6.
